@@ -31,8 +31,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "rebuild/.next/**",
-    "rebuild/next-env.d.ts",
   ]),
 ]);
 

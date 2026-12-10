@@ -1,8 +1,4 @@
-# RESON Music
-
-このブランチの新しいRESONは [`rebuild/`](rebuild/README.md) にあります。Node.js 24で `rebuild/` を開き、`npm ci` と `npm run dev` を実行すると、[ローカル体験版](http://127.0.0.1:3200/)を試せます。
-
-## 旧アプリ
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 EU向け提供の準備状況と公開前の確認事項: [docs/eu-readiness.md](docs/eu-readiness.md)
 
