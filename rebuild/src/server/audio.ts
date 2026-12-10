@@ -44,7 +44,7 @@ export function audioResponse(request: Request, id: string): Response {
   if(range) {
     const match=/^bytes=(\d*)-(\d*)$/.exec(range);
     if(!match || (!match[1]&&!match[2])) return new Response(null,{status:416,headers:{...headers,'Content-Range':`bytes */${size}`}});
-    let start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+    const start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
     let end=match[1]?(match[2]?Number(match[2]):size-1):size-1;
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start) return new Response(null,{status:416,headers:{...headers,'Content-Range':`bytes */${size}`}});
     end=Math.min(size-1,end); headers['Content-Range']=`bytes ${start}-${end}/${size}`;headers['Content-Length']=String(end-start+1);
