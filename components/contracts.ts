@@ -1,0 +1,20 @@
+import type {Artist,Track,Recommendation,Relation,Event,Post} from "@/lib/catalog";
+export type User = {id:string;name:string;role:"listener"|"artist"|"admin";artistId?:string;dmFromListeners?:boolean;showReadReceipts?:boolean;minor?:boolean;following?:boolean};
+export type Message = {id:string;userId:string;body:string;date:string;hidden?:boolean};
+export type Thread = {id:string;requesterId:string;recipientId:string;status:string;messages:Message[]};
+export type ModerationReport = {id:string;reason:string;targetType:string;targetId:string;status?:string;minorInvolved?:boolean;date?:string;body?:string};
+export type Snapshot = {
+  user:User|null; contacts:User[]; artists:Artist[]; tracks:Track[]; recommendations:Recommendation[];
+  relations:Relation[]; events:Event[]; posts:Post[]; follows:string[];
+  report:{month:string;unit:string;total:number;budget?:number;seconds:number;lines:{artistId:string;seconds:number;amount:number;held?:number}[];fund:number;version:string}|null;reportsAvailable?:string[];
+  artistReport?:{month:string;listeners:number;seconds:number;points:number;held:number;version:string;tracks:{trackId:string;title:string;listeners:number;seconds:number}[]}|null;
+  analytics?:{month:string;monthlyActiveListeners:number;recommendationDiscoveries:number;crossSceneListeners:number;artistDmPairs:number;artistsRecommending:number;registeredArtists:number}|null;
+  threads:Thread[]; moderation:{reports:ModerationReport[];tracks:Track[]};
+  library:{tracks:Track[];blocks:string[]};
+  support:{offers:{id:string;artistId:string;name:string;price:number;description:string}[];memberships?:{id:string;offerId?:string}[];records:{id:string;artistId:string;kind:string;amount:number;own?:boolean}[]};
+  playId?:string; error?:string;
+};
+export type Act = (action:string,fields?:Record<string,unknown>)=>Promise<Snapshot|undefined>;
+export const time = (seconds:number) => Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
+export const eventDate = (value:string) => new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",weekday:"short",hour:"numeric",minute:"2-digit"}).format(new Date(value));
+export const day = (value:string) => new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric"}).format(new Date(value));
