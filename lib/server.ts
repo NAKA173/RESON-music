@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import * as catalog from './catalog';
 import { dmPermission, isMinor as birthDateIsMinor, pointsRule, splitPoints } from './rules';
-import type { DemoAccess } from './request-access';
+import { workspaceDuration, type DemoScope } from './request-access';
 
 type Role = 'listener' | 'artist' | 'admin';
 type Artist = { id: string; name: string; scene: string; genre: string; bio: string; image?: string; links?: { label: string; url: string }[] };
@@ -31,7 +31,6 @@ type State = {
   uploads: Upload[]; plays: Play[]; threads: Thread[]; reports: Report[]; offers: Offer[]; records: Support[]; personFollows: Block[];
 };
 
-const sample = catalog as unknown as Pick<State, 'artists' | 'tracks' | 'recommendations' | 'relations' | 'events' | 'posts'>;
 const timestamp = () => new Date().toISOString();
 const monthOf = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 7);
 export const sessionCookie = 'reson_session';
@@ -43,6 +42,10 @@ export class ApiError extends Error {
 }
 
 function initialState(): State {
+  const sample = structuredClone({
+    artists: catalog.artists, tracks: catalog.tracks as Track[], recommendations: catalog.recommendations,
+    relations: catalog.relations, events: catalog.events, posts: catalog.posts,
+  });
   const artists = sample.artists ?? [];
   const first = artists[0];
   const second = artists[1];
@@ -71,8 +74,13 @@ function db(shared = false) {
   const dir = process.env.RESON_DATA_DIR || join(process.cwd(), '.reson');
   mkdirSync(dir, { recursive: true });
   const connection = new DatabaseSync(join(dir, shared ? 'shared-demo.sqlite' : 'beta.sqlite'));
-  connection.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)');
-  connection.prepare('INSERT OR IGNORE INTO state (id,json) VALUES (1,?)').run(JSON.stringify(initialState()));
+  connection.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000');
+  if (shared) {
+    connection.exec('CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, json TEXT NOT NULL, expires INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS workspace_expiry ON workspaces(expires)');
+  } else {
+    connection.exec('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)');
+    connection.prepare('INSERT OR IGNORE INTO state (id,json) VALUES (1,?)').run(JSON.stringify(initialState()));
+  }
   databases.set(shared, connection);
   return connection;
 }
@@ -82,13 +90,26 @@ function readState(connection = db()): State {
   return JSON.parse(result.json) as State;
 }
 
-function updateState<T>(operation: (state: State) => T, shared = false): T {
-  const connection = db(shared);
+function readWorkspace(workspace: string, connection = db(true)): State {
+  const row = connection.prepare('SELECT json FROM workspaces WHERE id=? AND expires>?').get(digest(workspace), Date.now()) as { json: string } | undefined;
+  return row ? JSON.parse(row.json) as State : initialState();
+}
+
+function updateState<T>(operation: (state: State) => T, workspace?: string): T {
+  const connection = db(!!workspace);
   connection.exec('BEGIN IMMEDIATE');
   try {
-    const state = readState(connection);
+    const state = workspace ? readWorkspace(workspace, connection) : readState(connection);
     const result = operation(state);
-    connection.prepare('UPDATE state SET json=? WHERE id=1').run(JSON.stringify(state));
+    const json = JSON.stringify(state);
+    if (workspace) {
+      const now = Date.now();
+      connection.prepare('DELETE FROM workspaces WHERE expires<=?').run(now);
+      connection.prepare('INSERT INTO workspaces (id,json,expires) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET json=excluded.json, expires=excluded.expires')
+        .run(digest(workspace), json, now + workspaceDuration * 1000);
+    } else {
+      connection.prepare('UPDATE state SET json=? WHERE id=1').run(json);
+    }
     connection.exec('COMMIT');
     return result;
   } catch (error) {
@@ -281,7 +302,7 @@ function snapshot(state: State, user: User | undefined, month = monthOf(Date.now
       reports: admins ? state.reports.map((entry) => ({
         ...entry, body: entry.targetType === 'message' ? state.threads.flatMap((thread) => thread.messages).find(({ id }) => id === entry.targetId)?.body : undefined,
       })).sort((a, b) => Number(b.minorInvolved) - Number(a.minorInvolved) || a.date.localeCompare(b.date)) : [],
-      tracks: admins ? state.tracks.filter((track) => !!track.fileKey || state.reports.some(({ targetType, targetId }) => targetType === 'track' && targetId === track.id)) : [],
+      tracks: admins ? state.tracks.filter((track) => state.rights.some(row => row.trackId === track.id) || state.reports.some(({ targetType, targetId }) => targetType === 'track' && targetId === track.id)) : [],
     },
     support: {
       offers: state.offers, memberships: user ? state.records.filter((record) => record.kind === 'membership' && record.userId === user.id && !record.canceledAt) : [],
@@ -295,10 +316,15 @@ function snapshot(state: State, user: User | undefined, month = monthOf(Date.now
   };
 }
 
-export function getSnapshot(token?: string, requestedMonth?: string, mode: DemoAccess = 'local') {
-  const state = readState(db(mode === 'shared'));
+function scopedUser(state: State, token: string | undefined, scope: DemoScope) {
+  const user = sessionUser(state, token);
+  return scope.mode === 'shared' && !scope.allRoles && user?.role !== 'listener' ? undefined : user;
+}
+
+export function getSnapshot(token: string | undefined, requestedMonth: string | undefined, scope: DemoScope) {
+  const state = scope.mode === 'shared' ? scope.workspace ? readWorkspace(scope.workspace) : initialState() : readState();
   const month = requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : undefined;
-  return { ...snapshot(state, sessionUser(state, token), month), demoAccess: mode };
+  return { ...snapshot(state, scopedUser(state, token, scope), month), demoAccess: scope.mode, demoAllRoles: !!scope.allRoles };
 }
 
 export function getArtistExport(token?: string) {
@@ -408,7 +434,7 @@ function threadFor(state: State, user: User, input: Input) {
   return thread;
 }
 
-function authorizedAction(state: State, user: User, action: string, input: Input): { playId?: string } {
+function authorizedAction(state: State, user: User, action: string, input: Input, shared = false): { playId?: string } {
   switch (action) {
     case 'createArtist':
     case 'updateArtist': {
@@ -487,9 +513,13 @@ function authorizedAction(state: State, user: User, action: string, input: Input
     case 'submitTrack': {
       const artistId = artistIdFor(user);
       const title = value(input, 'title', '楽曲名', 100);
-      const fileKey = value(input, 'fileKey', '音源ファイル', 200);
-      const upload = state.uploads.find((entry) => entry.fileKey === fileKey && entry.userId === user.id);
-      if (!upload || upload.duration < 1 || state.tracks.some((track) => track.fileKey === fileKey)) throw new ApiError(400, '新しい音源ファイルをアップロードしてください。');
+      const fileKey = shared ? undefined : value(input, 'fileKey', '音源ファイル', 200);
+      const upload = fileKey && state.uploads.find((entry) => entry.fileKey === fileKey && entry.userId === user.id);
+      const sample = shared ? catalog.tracks.find(track => track.id === input.sampleTrackId) : undefined;
+      const source = sample || upload;
+      if (!source || source.duration < 1 || (fileKey && state.tracks.some((track) => track.fileKey === fileKey))) {
+        throw new ApiError(400, shared ? 'デモ用のサンプル音源を選んでください。' : '新しい音源ファイルをアップロードしてください。');
+      }
       const declaration = input.rights && typeof input.rights === 'object' ? input.rights as Input : {};
       const { directRights, noExclusiveRights, consent, notifyOfChanges, acceptLiability } = declaration;
       if (directRights !== true || noExclusiveRights !== true || consent !== true || notifyOfChanges !== true || acceptLiability !== true) {
@@ -499,8 +529,8 @@ function authorizedAction(state: State, user: User, action: string, input: Input
       const trackId = randomUUID();
       const ai = input.ai === true;
       state.rights.push({ trackId, artistId, userId: user.id, submittedAt: timestamp(), consent, directRights, noExclusiveRights, notifyOfChanges, acceptLiability, ai, guardianEmail, guardianApproved: !guardianEmail });
-      state.tracks.push({ id: trackId, artistId, title, duration: upload.duration, status: 'pending', fileKey, ai,
-        audio: `/api/media?track=${encodeURIComponent(trackId)}` });
+      state.tracks.push({ id: trackId, artistId, title, duration: source.duration, status: 'pending', fileKey, ai,
+        audio: sample ? sample.audio : `/api/media?track=${encodeURIComponent(trackId)}` });
       break;
     }
     case 'reviewTrack': {
@@ -670,38 +700,21 @@ function authorizedAction(state: State, user: User, action: string, input: Input
 
 const sharedActions = new Set(['demo', 'logout', 'toggleFollow', 'startPlay', 'finishPlay', 'support', 'cancelMembership', 'setFundPreference']);
 
-function createGuest(state: State): User {
-  // Remove expired guests and their private demo records when issuing a new session.
-  const active = new Set(state.sessions.filter(session => session.expires > Date.now()).map(session => session.userId));
-  const expired = new Set(state.users.filter(user => user.id.startsWith('guest-') && !active.has(user.id)).map(user => user.id));
-  state.users = state.users.filter(user => !expired.has(user.id));
-  state.follows = state.follows.filter(row => !expired.has(row.userId));
-  state.plays = state.plays.filter(row => !expired.has(row.userId));
-  state.records = state.records.filter(row => !expired.has(row.userId));
-  const guest: User = { id: 'guest-' + randomUUID(), name: 'デモリスナー', birthDate: '2003-01-01', role: 'listener' };
-  state.users.push(guest);
-  return guest;
-}
-
-export function performAction(input: Input, token: string | undefined, mode: DemoAccess) {
+export function performAction(input: Input, token: string | undefined, scope: DemoScope) {
   const action = value(input, 'action', '操作', 50);
-  const shared = mode === 'shared';
-  if (mode === 'none' || (shared && !sharedActions.has(action))) {
-    throw new ApiError(403, '共有デモではリスナーの操作を利用できます。');
+  const shared = scope.mode === 'shared';
+  if (scope.mode === 'none' || (shared && (action === 'register' || action === 'login' || (!scope.allRoles && !sharedActions.has(action))))) {
+    throw new ApiError(403, 'この操作は現在の共有デモでは利用できません。');
   }
+  if (shared && !scope.workspace) throw new ApiError(401, 'デモアカウントでログインしてください。');
   return updateState((state) => {
-    let user = sessionUser(state, token);
+    let user = scopedUser(state, token, scope);
     let nextToken: string | null | undefined;
     let extra: { playId?: string } = {};
     switch (action) {
       case 'demo': {
         const role = input.role || 'listener';
-        if (shared) {
-          if (role !== 'listener') throw new ApiError(403, '共有デモで体験できるのはリスナーです。');
-          user = user?.id.startsWith('guest-') ? user : createGuest(state);
-          nextToken = issueSession(state, user, token);
-          break;
-        }
+        if (shared && !scope.allRoles && role !== 'listener') throw new ApiError(403, '共有デモで体験できるのはリスナーです。');
         const id = role === 'artist' ? `demo-${input.artistId || state.artists[0]?.id}` : `demo-${role}`;
         user = state.users.find((entry) => entry.role === role && entry.id === id);
         if (!user) throw new ApiError(400, '利用できるデモアカウントを選んでください。');
@@ -735,8 +748,9 @@ export function performAction(input: Input, token: string | undefined, mode: Dem
         nextToken = null;
         break;
       default:
-        extra = authorizedAction(state, requiredUser(state, token), action, input);
+        if (!user) throw new ApiError(401, 'この操作にはログインが必要です。');
+        extra = authorizedAction(state, user, action, input, shared);
     }
-    return { body: { ...snapshot(state, user), ...extra, demoAccess: mode }, token: nextToken };
-  }, shared);
+    return { body: { ...snapshot(state, user), ...extra, demoAccess: scope.mode, demoAllRoles: !!scope.allRoles }, token: nextToken };
+  }, scope.workspace);
 }

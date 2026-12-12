@@ -1,4 +1,7 @@
 export type DemoAccess = "local" | "shared" | "none";
+export type DemoScope = { mode: DemoAccess; workspace?: string; allRoles?: boolean };
+export const workspaceCookie = "reson_demo_workspace";
+export const workspaceDuration = 24 * 60 * 60;
 
 const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const quickTunnel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/i;
@@ -23,4 +26,13 @@ export function sameSite(headers: Headers, access: ReturnType<typeof requestAcce
   } catch {
     return false;
   }
+}
+
+export function demoScope(access: ReturnType<typeof requestAccess>, workspace?: string): DemoScope {
+  if (access.mode !== "shared") return { mode: access.mode };
+  return {
+    mode: "shared",
+    workspace: workspace && /^[0-9a-f]{64}$/.test(workspace) ? workspace : undefined,
+    allRoles: process.env.RESON_FULL_DEMO_HOST?.toLowerCase() === access.host,
+  };
 }

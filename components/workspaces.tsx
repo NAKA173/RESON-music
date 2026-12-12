@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUpRight, Headphones, Heart, LockKeyhole, MessageCircle, ShieldCheck } from "lucide-react";
-import { scenes, type Artist } from "@/lib/catalog";
+import { scenes, tracks as sampleTracks, type Artist } from "@/lib/catalog";
 import { type Act, type Snapshot, day } from "./contracts";
 
 const values = (form:HTMLFormElement) => Object.fromEntries(new FormData(form));
@@ -29,17 +29,21 @@ function Panel({title,children}:{title:string;children:ReactNode}) {return <sect
 
 export function Account({data,act}:{data:Snapshot;act:Act}) {
   const [mode,setMode]=useState<"login"|"register">("login");
-  if(data.user) return <><h1>アカウント<span>.</span></h1><Panel title={data.user.name}><p>{({listener:"リスナー",artist:"アーティスト",admin:"運営"})[data.user.role]}</p>
-    <div className="buttons">{data.user.role==="artist" && <Link className="primary" href="/studio">スタジオを開く</Link>}{data.user.role==="admin" && <Link className="primary" href="/moderation">運営画面を開く</Link>}<button className="secondary" onClick={()=>void act("logout")}>ログアウト</button></div></Panel>
-    {data.support.records.some(item=>item.own) && <Panel title="支援の記録">{data.support.records.filter(item=>item.own).map(item=><p key={item.id}>{data.artists.find(artist=>artist.id===item.artistId)?.name} · {item.kind==="tip"?"投げ銭":"メンバーシップ"} · {item.amount.toLocaleString()}円（模擬）</p>)}</Panel>}</>;
-  if(data.demoAccess==="shared") return <><h1>アカウント<span>.</span></h1><Panel title="共有デモ"><p>登録なしで、曲の試聴、フォロー、ポイントの分配を体験できます。</p><button className="primary" onClick={()=>void act("demo",{role:"listener"})}><Headphones size={17}/> リスナーで入る</button></Panel></>;
-  if(!data.demoAccess) return <><h1>アカウント<span>.</span></h1><p className="empty">利用できるログイン方法を確認しています。</p></>;
-  return <><h1>アカウント<span>.</span></h1><p className="lede">フォロー、再生の記録、メッセージを使うにはログインしてください。</p>
-    <div className="work-grid"><Panel title="デモアカウント"><p>架空のアカウントに切り替えて、リスナー・アーティスト・運営の操作を試せます。</p><div className="demo-buttons">
-      <button className="primary" onClick={()=>void act("demo",{role:"listener"})}><Headphones size={17}/> リスナーで入る</button>
+  const demoButtons = <div className="demo-buttons">
+    <button className="primary" onClick={()=>void act("demo",{role:"listener"})}><Headphones size={17}/> リスナーで入る</button>
+    {(data.demoAccess==="local" || data.demoAllRoles) && <>
       {data.artists.slice(0,2).map(artist=><button key={artist.id} className="secondary" onClick={()=>void act("demo",{role:"artist",artistId:artist.id})}>{artist.name}で入る</button>)}
       <button className="secondary" onClick={()=>void act("demo",{role:"admin"})}><ShieldCheck size={17}/> 運営で入る</button>
-    </div></Panel><Panel title={mode==="login"?"ログイン":"アカウントを作成"}>
+    </>}
+  </div>;
+  if(data.user) return <><h1>アカウント<span>.</span></h1><Panel title={data.user.name}><p>{({listener:"リスナー",artist:"アーティスト",admin:"運営"})[data.user.role]}</p>
+    <div className="buttons">{data.user.role==="artist" && <Link className="primary" href="/studio">スタジオを開く</Link>}{data.user.role==="admin" && <Link className="primary" href="/moderation">運営画面を開く</Link>}<button className="secondary" onClick={()=>void act("logout")}>ログアウト</button></div></Panel>
+    {data.demoAllRoles && <Panel title="デモアカウントを切り替える">{demoButtons}</Panel>}
+    {data.support.records.some(item=>item.own) && <Panel title="支援の記録">{data.support.records.filter(item=>item.own).map(item=><p key={item.id}>{data.artists.find(artist=>artist.id===item.artistId)?.name} · {item.kind==="tip"?"投げ銭":"メンバーシップ"} · {item.amount.toLocaleString()}円（模擬）</p>)}</Panel>}</>;
+  if(data.demoAccess==="shared") return <><h1>アカウント<span>.</span></h1><Panel title="共有デモ"><p>{data.demoAllRoles ? "同じブラウザーでアカウントを切り替えると、登録した曲の審査やDMのやり取りを試せます。" : "登録なしで、曲の試聴、フォロー、ポイントの分配を体験できます。"}</p>{demoButtons}</Panel></>;
+  if(!data.demoAccess) return <><h1>アカウント<span>.</span></h1><p className="empty">利用できるログイン方法を確認しています。</p></>;
+  return <><h1>アカウント<span>.</span></h1><p className="lede">フォロー、再生の記録、メッセージを使うにはログインしてください。</p>
+    <div className="work-grid"><Panel title="デモアカウント"><p>架空のアカウントに切り替えて、リスナー・アーティスト・運営の操作を試せます。</p>{demoButtons}</Panel><Panel title={mode==="login"?"ログイン":"アカウントを作成"}>
       <div className="filters"><button type="button" aria-pressed={mode==="login"} onClick={()=>setMode("login")}>ログイン</button><button type="button" aria-pressed={mode==="register"} onClick={()=>setMode("register")}>新規登録</button></div>
       <ActionForm key={mode} submit={mode==="login"?"ログイン":"登録する"} onSubmit={async form=>!!await act(mode,values(form))}>
         {mode==="register" && <><Field label="表示名" name="name" maxLength={70}/><Field label="生年月日" name="birthDate" type="date"/><label>アカウントの種類<select name="role"><option value="listener">リスナー</option><option value="artist">アーティスト</option></select></label></>}
@@ -83,19 +87,21 @@ export function Studio({data,act,onError}:{data:Snapshot;act:Act;onError:(messag
   if(data.user?.role!=="artist") return <><h1>スタジオ<span>.</span></h1><p className="empty">アーティストアカウントで利用できます。 {login}</p></>;
   const publish=async(form:HTMLFormElement)=>{
     const input=new FormData(form);
+    const rights=Object.fromEntries(["directRights","noExclusiveRights","consent","notifyOfChanges","acceptLiability"].map(key=>[key,input.get(key)==="on"]));
+    const fields={title:input.get("title"),rights,ai:input.get("ai")==="on",guardianEmail:input.get("guardianEmail") ?? ""};
+    if(data.demoAccess==="shared") return !!await act("submitTrack",{...fields,sampleTrackId:input.get("sampleTrackId")});
     const audio=input.get("audio");
     if(!(audio instanceof File) || !audio.size) return false;
     try {
       const response=await fetch("/api/media",{method:"POST",body:audio});
       const result=await response.json();
       if(!response.ok) {onError(result.error ?? "音源を登録できませんでした。"); return false;}
-      const rights=Object.fromEntries(["directRights","noExclusiveRights","consent","notifyOfChanges","acceptLiability"].map(key=>[key,input.get(key)==="on"]));
-      return !!await act("submitTrack",{title:input.get("title"),fileKey:result.fileKey,rights,ai:input.get("ai")==="on",guardianEmail:input.get("guardianEmail") ?? ""});
+      return !!await act("submitTrack",{...fields,fileKey:result.fileKey});
     } catch {onError("音源を送信できませんでした。接続を確認して再試行してください。");return false;}
   };
   const targetOptions=<><option value="">選んでください</option>{otherArtists.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</>;
   return <><h1>スタジオ<span>.</span></h1><p className="lede">{artist?.name ?? "プロフィールを作ると、楽曲がなくてもシーンに参加できます。"}</p>
-    {artist && <div className="buttons"><Link className="plain" href={"/artist/"+artist.id}>公開ページを見る <ArrowUpRight size={16}/></Link><a href="/api/reson?export=artist" className="secondary" download>活動データを書き出す</a></div>}
+    {artist && <div className="buttons"><Link className="plain" href={"/artist/"+artist.id}>公開ページを見る <ArrowUpRight size={16}/></Link>{data.demoAccess==="local" && <a href="/api/reson?export=artist" className="secondary" download>活動データを書き出す</a>}</div>}
     {data.artistReport && <Panel title="今月の受け取り"><p>{data.artistReport.listeners}人 · {data.artistReport.points} pt{data.artistReport.held>0?" · 保留 "+data.artistReport.held+" pt":""}</p><p className="muted">換金できない仮想ポイントの集計です。</p>{data.artistReport.tracks.map(track=><p key={track.trackId}>{track.title} · {track.listeners}人 · {track.seconds}秒</p>)}</Panel>}
     <div className="work-grid">
       <Panel title="プロフィール"><ActionForm key={artist?.id ?? "new"} submit={artist?"プロフィールを保存":"ページを作成"} onSubmit={async form=>!!await act(artist?"updateArtist":"createArtist",values(form))} reset={false}>
@@ -107,7 +113,9 @@ export function Studio({data,act,onError}:{data:Snapshot;act:Act;onError:(messag
       </ActionForm></Panel>
       {artist && <>
         <Panel title="楽曲を審査に出す"><ActionForm submit="楽曲を登録する" onSubmit={publish}>
-          <Field name="title" label="曲名"/><label>音源（PCM WAV、20 MB以下）<input required name="audio" type="file" accept=".wav,audio/wav"/></label>
+          <Field name="title" label="曲名"/>{data.demoAccess==="shared"
+            ? <label>デモ用のサンプル音源<select name="sampleTrackId" required><option value="">選んでください</option>{sampleTracks.map(track=><option value={track.id} key={track.id}>{track.title}</option>)}</select></label>
+            : <label>音源（PCM WAV、20 MB以下）<input required name="audio" type="file" accept=".wav,audio/wav"/></label>}
           {[
             ["directRights","作詞・作曲・原盤・演奏の配信を許諾する権利があります"],
             ["noExclusiveRights","管理団体・出版管理への委託、譲渡、独占許諾がありません"],
@@ -144,7 +152,7 @@ export function Inbox({data,act}:{data:Snapshot;act:Act}) {
   const thread=data.threads.find(item=>item.id===threadId) ?? data.threads[0];
   const contact=(id:string)=>data.contacts.find(item=>item.id===id)?.name ?? "利用者";
   const peer=thread && (thread.requesterId===user?.id?thread.recipientId:thread.requesterId);
-  if(data.demoAccess==="shared") return <><h1>メッセージ<span>.</span></h1><p className="empty">メッセージはローカルのデモで体験できます。</p></>;
+  if(data.demoAccess==="shared" && !data.demoAllRoles) return <><h1>メッセージ<span>.</span></h1><p className="empty">メッセージはアーティストが使えるデモで体験できます。</p></>;
   return <><h1>メッセージ<span>.</span></h1>{!user?<p className="empty">メッセージを使うには、ログインしてください。 {login}</p>:<>
     {user.minor && <p className="notice"><LockKeyhole size={17}/> 会ったことのない相手に連絡先や学校名を伝える前に、信頼できる大人に相談してください。</p>}
     <div className="work-grid"><section className="panel section"><h2>会話</h2>{data.threads.map(item=><button className="thread-button" key={item.id} aria-pressed={thread?.id===item.id} onClick={()=>setThreadId(item.id)}><MessageCircle size={17}/>{contact(item.requesterId===user.id?item.recipientId:item.requesterId)}<small>{{pending:"承認待ち",accepted:"会話中",rejected:"拒否済み"}[item.status]}</small></button>)}

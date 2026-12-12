@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAccess, sameSite } from "../lib/request-access.ts";
+import { demoScope, requestAccess, sameSite } from "../lib/request-access.ts";
 
 test("Quick Tunnelは共有デモに分類され、ローカル権限を持たない", () => {
   assert.equal(requestAccess(new Headers({ host: "localhost:3000" })).mode, "local");
@@ -17,4 +17,20 @@ test("Quick Tunnelは共有デモに分類され、ローカル権限を持た�
   headers.delete("origin");
   assert.equal(sameSite(headers, access), false);
   assert.equal(requestAccess(new Headers({host: tunnel + ".example.net"})).mode, "none");
+});
+
+test("アーティストと運営のデモは指定した共有ホストに限り、ローカルは共有用Cookieを無視する", (t) => {
+  const name = "RESON_FULL_DEMO_HOST";
+  const previous = process.env[name];
+  t.after(() => {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  });
+  process.env[name] = "allowed.trycloudflare.com";
+  const workspace = "a".repeat(64);
+  const access = (host: string) => requestAccess(new Headers({ host }));
+  assert.deepEqual(demoScope(access("allowed.trycloudflare.com"), workspace), { mode: "shared", workspace, allRoles: true });
+  assert.equal(demoScope(access("other.trycloudflare.com"), workspace).allRoles, false);
+  assert.equal(demoScope(access("allowed.trycloudflare.com"), "invalid").workspace, undefined);
+  assert.deepEqual(demoScope(access("localhost:3000"), workspace), { mode: "local" });
 });
