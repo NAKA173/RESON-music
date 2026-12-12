@@ -132,7 +132,7 @@ export default function Reson({children}:{children:React.ReactNode}) {
     <a className="skip" href="#main">本文へ移動</a>
     <aside className="sidebar">
       <Link href="/" className="brand" aria-label="RESON ホーム"><AudioLines size={28}/> <span>RESON</span></Link>
-      <nav aria-label="メインメニュー">{nav.map(item=><Link key={item.path} href={item.path} aria-current={pathname===item.path?"page":undefined}><item.icon size={19}/><span>{item.label}</span></Link>)}
+      <nav aria-label="メインメニュー">{nav.filter(item=>data.demoAccess!=="shared" || item.path!=="/messages").map(item=><Link key={item.path} href={item.path} aria-current={pathname===item.path?"page":undefined}><item.icon size={19}/><span>{item.label}</span></Link>)}
       {data.user?.role==="artist" && <Link href="/studio" aria-current={page==="studio"?"page":undefined}><Mic2 size={19}/> <span>スタジオ</span></Link>}
       {data.user?.role==="admin" && <Link href="/moderation" aria-current={page==="moderation"?"page":undefined}><ShieldCheck size={19}/> <span>運営</span></Link>}
       </nav>
@@ -186,7 +186,7 @@ export default function Reson({children}:{children:React.ReactNode}) {
           <section className="section"><h2>ライブ予定</h2>{eventList(data.events.filter(item=>item.artistIds.includes(slug)))}</section>
           {data.posts.some(item=>item.artistId===slug) && <section className="section"><h2>活動報告</h2>{data.posts.filter(item=>item.artistId===slug).map(item=><article className="post" key={item.id}><time>{day(item.date)}</time><p>{item.body}</p></article>)}</section>}
           <Support data={data} artist={artist} act={act}/>
-          {signedIn && <details className="panel section"><summary>アーティストを通報する</summary><form className="fields" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const reason=new FormData(form).get("reason");if(await act("report",{targetType:"artist",targetId:artist.id,reason})) form.reset();}}><label>通報理由<textarea name="reason" required maxLength={500}/></label><button className="secondary">通報を送る</button></form></details>}
+          {signedIn && data.demoAccess==="local" && <details className="panel section"><summary>アーティストを通報する</summary><form className="fields" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const reason=new FormData(form).get("reason");if(await act("report",{targetType:"artist",targetId:artist.id,reason})) form.reset();}}><label>通報理由<textarea name="reason" required maxLength={500}/></label><button className="secondary">通報を送る</button></form></details>}
         </>:<p className="empty">{loaded?"アーティストが見つかりません。":"アーティストを読み込んでいます。"}</p>)}
         {page==="following" && <><h1>フォロー<span>.</span></h1>{signedIn?<><section className="section"><h2>新着</h2>{data.posts.filter(item=>data.follows.includes(item.artistId)).map(item=><article className="post" key={item.id}><Link href={artistPath(item.artistId)}>{getArtist(item.artistId)?.name}</Link><time>{day(item.date)}</time><p>{item.body}</p></article>)}{songList(data.tracks.filter(item=>data.follows.includes(item.artistId)).slice(0,6))}{eventList(data.events.filter(item=>item.artistIds.some(id=>data.follows.includes(id))))}</section><section className="section"><h2>フォロー中</h2>{following.length?artistGrid(following):<p className="empty">フォロー中のアーティストがいません。<Link href="/discover">アーティストを探す</Link></p>}</section></>:<p className="empty"><Link href="/account">ログイン</Link>して好きなアーティストの新着をまとめて見られます。</p>}</>}
         {page==="report" && <Report data={data}/>}

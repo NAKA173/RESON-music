@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError, getArtistExport, getSnapshot, performAction, sessionCookie, sessionDuration } from '../../../lib/server';
+import { requestAccess, sameSite } from '../../../lib/request-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,26 +13,18 @@ function errorResponse(error: unknown) {
 
 export function GET(request: NextRequest) {
   try {
+    const { mode } = requestAccess(request.headers);
+    if (mode === 'none') throw new ApiError(403, 'このアドレスではRESONのデモを利用できません。');
     const token = request.cookies.get(sessionCookie)?.value;
     if (request.nextUrl.searchParams.get('export') === 'artist') {
+      if (mode !== 'local') throw new ApiError(403, 'アーティストデータの書き出しはローカルで利用できます。');
       const data = getArtistExport(token);
       return NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store', 'Content-Disposition': 'attachment; filename="reson-artist-export.json"' } });
     }
-    const snapshot = getSnapshot(token, request.nextUrl.searchParams.get('month') || undefined);
+    const snapshot = getSnapshot(token, request.nextUrl.searchParams.get('month') || undefined, mode);
     return NextResponse.json(snapshot, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     return errorResponse(error);
-  }
-}
-
-function isSameSite(request: NextRequest) {
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
-  const origin = request.headers.get('origin');
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === request.headers.get('host');
-  } catch {
-    return false;
   }
 }
 
@@ -64,15 +57,14 @@ async function readInput(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const host = request.headers.get('host');
-    if (!isSameSite(request)) throw new ApiError(403, 'このページからは操作を送れません。');
+    const access = requestAccess(request.headers);
+    if (access.mode === 'none' || !sameSite(request.headers, access)) throw new ApiError(403, 'このページからは操作を送れません。');
     if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new ApiError(415, 'JSONで送信してください。');
     const input = await readInput(request);
-    const isLoopback = /^localhost(?::\d+)?$|^127\.0\.0\.1(?::\d+)?$|^\[::1\](?::\d+)?$/i.test(host || '');
-    const result = performAction(input, request.cookies.get(sessionCookie)?.value, isLoopback);
+    const result = performAction(input, request.cookies.get(sessionCookie)?.value, access.mode);
     const response = NextResponse.json(result.body, { headers: { 'Cache-Control': 'private, no-store' } });
     if (result.token !== undefined) response.cookies.set(sessionCookie, result.token || '', {
-      httpOnly: true, sameSite: 'strict', secure: request.nextUrl.protocol === 'https:', path: '/',
+      httpOnly: true, sameSite: 'strict', secure: access.mode === 'shared' || request.nextUrl.protocol === 'https:', path: '/',
       maxAge: result.token ? sessionDuration : 0,
     });
     return response;

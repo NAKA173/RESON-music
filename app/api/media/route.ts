@@ -4,16 +4,15 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { ApiError, sessionCookie, canReadUpload, registerUpload, getTrackMedia } from "@/lib/server";
 import { audioResponse, waveDuration } from "@/lib/media";
+import { requestAccess, sameSite } from "@/lib/request-access";
 
 export const runtime = "nodejs";
 const directory = () => join(process.env.RESON_DATA_DIR || join(process.cwd(),".reson"),"audio");
 const limit = 20*1024*1024;
 const validKey = (key:string) => /^[a-f0-9-]{36}\.wav$/.test(key);
 export async function POST(request:NextRequest) {
-  const origin = request.headers.get("origin");
-  let sameOrigin=false;
-  try { sameOrigin=!!origin && new URL(origin).host===request.headers.get("host"); } catch { /* invalid origin */ }
-  if(!sameOrigin) return Response.json({error:"このページからアップロードしてください。"},{status:403});
+  const access = requestAccess(request.headers);
+  if(access.mode !== "local" || !request.headers.has("origin") || !sameSite(request.headers, access)) return Response.json({error:"このページからアップロードしてください。"},{status:403});
   const token=request.cookies.get(sessionCookie)?.value;
   if(!token) return Response.json({error:"ログインしてください。"},{status:401});
   if(Number(request.headers.get("content-length"))>limit) return Response.json({error:"音源は20 MB以下にしてください。"},{status:413});
@@ -44,6 +43,7 @@ export async function POST(request:NextRequest) {
   }
 }
 export async function GET(request:NextRequest) {
+  if(requestAccess(request.headers).mode !== "local") return new Response(null,{status:404});
   const track=request.nextUrl.searchParams.get("track");
   const own=request.nextUrl.searchParams.get("file");
   const media=track ? getTrackMedia(track) : own && validKey(own) && canReadUpload(request.cookies.get(sessionCookie)?.value,own) ? {fileKey:own,mime:"audio/wav"} : undefined;

@@ -4,6 +4,7 @@ export type Message = {id:string;userId:string;body:string;date:string;hidden?:b
 export type Thread = {id:string;requesterId:string;recipientId:string;status:string;messages:Message[]};
 export type ModerationReport = {id:string;reason:string;targetType:string;targetId:string;status?:string;minorInvolved?:boolean;date?:string;body?:string};
 export type Snapshot = {
+  demoAccess?: "local" | "shared";
   user:User|null; contacts:User[]; artists:Artist[]; tracks:Track[]; recommendations:Recommendation[];
   relations:Relation[]; events:Event[]; posts:Post[]; follows:string[];
   report:{month:string;unit:string;total:number;budget?:number;seconds:number;lines:{artistId:string;seconds:number;amount:number;held?:number}[];fund:number;version:string}|null;reportsAvailable?:string[];

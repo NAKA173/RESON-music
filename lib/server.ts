@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import * as catalog from './catalog';
 import { dmPermission, isMinor as birthDateIsMinor, pointsRule, splitPoints } from './rules';
+import type { DemoAccess } from './request-access';
 
 type Role = 'listener' | 'artist' | 'admin';
 type Artist = { id: string; name: string; scene: string; genre: string; bio: string; image?: string; links?: { label: string; url: string }[] };
@@ -35,7 +36,7 @@ const timestamp = () => new Date().toISOString();
 const monthOf = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 7);
 export const sessionCookie = 'reson_session';
 export const sessionDuration = 7 * 24 * 60 * 60;
-let database: DatabaseSync | undefined;
+const databases = new Map<boolean, DatabaseSync>();
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
@@ -62,29 +63,30 @@ function initialState(): State {
   };
 }
 
-function db() {
-  if (database) return database;
+function db(shared = false) {
+  const existing = databases.get(shared);
+  if (existing) return existing;
   const isLocal = process.env.RESON_LOCAL_MODE === '1' || process.env.NODE_ENV !== 'production';
   if (!isLocal) throw new ApiError(503, 'この環境ではローカル体験用データベースが無効です。');
   const dir = process.env.RESON_DATA_DIR || join(process.cwd(), '.reson');
   mkdirSync(dir, { recursive: true });
-  const connection = new DatabaseSync(join(dir, 'beta.sqlite'));
+  const connection = new DatabaseSync(join(dir, shared ? 'shared-demo.sqlite' : 'beta.sqlite'));
   connection.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)');
   connection.prepare('INSERT OR IGNORE INTO state (id,json) VALUES (1,?)').run(JSON.stringify(initialState()));
-  database = connection;
-  return database;
+  databases.set(shared, connection);
+  return connection;
 }
 
-function readState(): State {
-  const result = db().prepare('SELECT json FROM state WHERE id=1').get() as { json: string };
+function readState(connection = db()): State {
+  const result = connection.prepare('SELECT json FROM state WHERE id=1').get() as { json: string };
   return JSON.parse(result.json) as State;
 }
 
-function updateState<T>(operation: (state: State) => T): T {
-  const connection = db();
+function updateState<T>(operation: (state: State) => T, shared = false): T {
+  const connection = db(shared);
   connection.exec('BEGIN IMMEDIATE');
   try {
-    const state = readState();
+    const state = readState(connection);
     const result = operation(state);
     connection.prepare('UPDATE state SET json=? WHERE id=1').run(JSON.stringify(state));
     connection.exec('COMMIT');
@@ -293,10 +295,10 @@ function snapshot(state: State, user: User | undefined, month = monthOf(Date.now
   };
 }
 
-export function getSnapshot(token?: string, requestedMonth?: string) {
-  const state = readState();
+export function getSnapshot(token?: string, requestedMonth?: string, mode: DemoAccess = 'local') {
+  const state = readState(db(mode === 'shared'));
   const month = requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : undefined;
-  return snapshot(state, sessionUser(state, token), month);
+  return { ...snapshot(state, sessionUser(state, token), month), demoAccess: mode };
 }
 
 export function getArtistExport(token?: string) {
@@ -666,16 +668,40 @@ function authorizedAction(state: State, user: User, action: string, input: Input
   return {};
 }
 
-export function performAction(input: Input, token: string | undefined, allowDemo: boolean) {
+const sharedActions = new Set(['demo', 'logout', 'toggleFollow', 'startPlay', 'finishPlay', 'support', 'cancelMembership', 'setFundPreference']);
+
+function createGuest(state: State): User {
+  // Remove expired guests and their private demo records when issuing a new session.
+  const active = new Set(state.sessions.filter(session => session.expires > Date.now()).map(session => session.userId));
+  const expired = new Set(state.users.filter(user => user.id.startsWith('guest-') && !active.has(user.id)).map(user => user.id));
+  state.users = state.users.filter(user => !expired.has(user.id));
+  state.follows = state.follows.filter(row => !expired.has(row.userId));
+  state.plays = state.plays.filter(row => !expired.has(row.userId));
+  state.records = state.records.filter(row => !expired.has(row.userId));
+  const guest: User = { id: 'guest-' + randomUUID(), name: 'デモリスナー', birthDate: '2003-01-01', role: 'listener' };
+  state.users.push(guest);
+  return guest;
+}
+
+export function performAction(input: Input, token: string | undefined, mode: DemoAccess) {
   const action = value(input, 'action', '操作', 50);
+  const shared = mode === 'shared';
+  if (mode === 'none' || (shared && !sharedActions.has(action))) {
+    throw new ApiError(403, '共有デモではリスナーの操作を利用できます。');
+  }
   return updateState((state) => {
     let user = sessionUser(state, token);
     let nextToken: string | null | undefined;
     let extra: { playId?: string } = {};
     switch (action) {
       case 'demo': {
-        if (!allowDemo) throw new ApiError(403, 'デモアカウントはローカル環境で利用できます。');
         const role = input.role || 'listener';
+        if (shared) {
+          if (role !== 'listener') throw new ApiError(403, '共有デモで体験できるのはリスナーです。');
+          user = user?.id.startsWith('guest-') ? user : createGuest(state);
+          nextToken = issueSession(state, user, token);
+          break;
+        }
         const id = role === 'artist' ? `demo-${input.artistId || state.artists[0]?.id}` : `demo-${role}`;
         user = state.users.find((entry) => entry.role === role && entry.id === id);
         if (!user) throw new ApiError(400, '利用できるデモアカウントを選んでください。');
@@ -711,6 +737,6 @@ export function performAction(input: Input, token: string | undefined, allowDemo
       default:
         extra = authorizedAction(state, requiredUser(state, token), action, input);
     }
-    return { body: { ...snapshot(state, user), ...extra }, token: nextToken };
-  });
+    return { body: { ...snapshot(state, user), ...extra, demoAccess: mode }, token: nextToken };
+  }, shared);
 }

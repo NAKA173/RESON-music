@@ -32,6 +32,8 @@ export function Account({data,act}:{data:Snapshot;act:Act}) {
   if(data.user) return <><h1>アカウント<span>.</span></h1><Panel title={data.user.name}><p>{({listener:"リスナー",artist:"アーティスト",admin:"運営"})[data.user.role]}</p>
     <div className="buttons">{data.user.role==="artist" && <Link className="primary" href="/studio">スタジオを開く</Link>}{data.user.role==="admin" && <Link className="primary" href="/moderation">運営画面を開く</Link>}<button className="secondary" onClick={()=>void act("logout")}>ログアウト</button></div></Panel>
     {data.support.records.some(item=>item.own) && <Panel title="支援の記録">{data.support.records.filter(item=>item.own).map(item=><p key={item.id}>{data.artists.find(artist=>artist.id===item.artistId)?.name} · {item.kind==="tip"?"投げ銭":"メンバーシップ"} · {item.amount.toLocaleString()}円（模擬）</p>)}</Panel>}</>;
+  if(data.demoAccess==="shared") return <><h1>アカウント<span>.</span></h1><Panel title="共有デモ"><p>登録なしで、曲の試聴、フォロー、ポイントの分配を体験できます。</p><button className="primary" onClick={()=>void act("demo",{role:"listener"})}><Headphones size={17}/> リスナーで入る</button></Panel></>;
+  if(!data.demoAccess) return <><h1>アカウント<span>.</span></h1><p className="empty">利用できるログイン方法を確認しています。</p></>;
   return <><h1>アカウント<span>.</span></h1><p className="lede">フォロー、再生の記録、メッセージを使うにはログインしてください。</p>
     <div className="work-grid"><Panel title="デモアカウント"><p>架空のアカウントに切り替えて、リスナー・アーティスト・運営の操作を試せます。</p><div className="demo-buttons">
       <button className="primary" onClick={()=>void act("demo",{role:"listener"})}><Headphones size={17}/> リスナーで入る</button>
@@ -142,6 +144,7 @@ export function Inbox({data,act}:{data:Snapshot;act:Act}) {
   const thread=data.threads.find(item=>item.id===threadId) ?? data.threads[0];
   const contact=(id:string)=>data.contacts.find(item=>item.id===id)?.name ?? "利用者";
   const peer=thread && (thread.requesterId===user?.id?thread.recipientId:thread.requesterId);
+  if(data.demoAccess==="shared") return <><h1>メッセージ<span>.</span></h1><p className="empty">メッセージはローカルのデモで体験できます。</p></>;
   return <><h1>メッセージ<span>.</span></h1>{!user?<p className="empty">メッセージを使うには、ログインしてください。 {login}</p>:<>
     {user.minor && <p className="notice"><LockKeyhole size={17}/> 会ったことのない相手に連絡先や学校名を伝える前に、信頼できる大人に相談してください。</p>}
     <div className="work-grid"><section className="panel section"><h2>会話</h2>{data.threads.map(item=><button className="thread-button" key={item.id} aria-pressed={thread?.id===item.id} onClick={()=>setThreadId(item.id)}><MessageCircle size={17}/>{contact(item.requesterId===user.id?item.recipientId:item.requesterId)}<small>{{pending:"承認待ち",accepted:"会話中",rejected:"拒否済み"}[item.status]}</small></button>)}
