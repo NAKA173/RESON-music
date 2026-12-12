@@ -1,0 +1,47 @@
+{
+  "version": "5.0.0",
+  "status": "candidate_evidence_only",
+  "groups": [
+    {
+      "section": "V3.4",
+      "scope": "Browser security headers",
+      "evidence": [
+        "lib/security/headers.ts",
+        "tests/unit/security/headers.test.ts",
+        "security/zap/baseline.yaml"
+      ]
+    },
+    {
+      "section": "V8",
+      "scope": "Authorization",
+      "evidence": [
+        "tests/e2e/specs/authenticated.spec.mjs",
+        "supabase/migrations/"
+      ]
+    },
+    {
+      "section": "V2",
+      "scope": "Business logic and payment",
+      "evidence": [
+        "tests/unit/payment/support-plus.test.ts",
+        "tests/sql/support-plus-ledger.sql"
+      ]
+    },
+    {
+      "section": "V13",
+      "scope": "Configuration and CI",
+      "evidence": [
+        ".github/workflows/security-dast.yml",
+        ".github/workflows/sbom.yml"
+      ]
+    },
+    {
+      "section": "V14",
+      "scope": "Data protection",
+      "evidence": [
+        "docs/eu-readiness.md",
+        "tests/unit/privacy/settings.test.ts"
+      ]
+    }
+  ]
+}
