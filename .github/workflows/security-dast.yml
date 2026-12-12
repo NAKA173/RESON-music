@@ -1,12 +1,13 @@
 name: Security DAST (local passive)
 
 on:
-  workflow_dispatch: {}
-  pull_request:
   push:
     branches:
-      - 'security/issue-49-owasp-devsecops'
+      - main
       - claude/new-session-b6um0m
+  schedule:
+    - cron: '17 18 * * 0' # Monday 03:17 JST
+  workflow_dispatch: {}
 
 permissions:
   contents: read

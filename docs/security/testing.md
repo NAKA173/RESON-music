@@ -15,3 +15,7 @@ The CI DAST environment has no real credentials or production data. No third-par
 Related tasks: NAKA173/RESON-music#49 and CRA issues #7–#24. Mandatory release checks (#20) require reviewed evidence, confirmed findings resolved, and explicit exception approval.
 
 References: https://owasp.org/www-project-secure-headers/ ; https://owasp.org/www-project-api-security/ ; https://cheatsheetseries.owasp.org/ ; https://owasp.org/www-project-web-security-testing-guide/ ; https://genai.owasp.org/.
+
+## CI execution policy
+
+To reduce pull request latency, Security DAST, SBOM and Security governance run on pushes to the current integration/default branch (`claude/new-session-b6um0m`) or a future `main` branch, weekly on the default branch, and on explicit manual dispatch. The weekly schedules (JST) are Monday 03:17 for DAST, 03:37 for SBOM, and 03:47 for governance; actual start times depend on GitHub Actions. They are not pull request triggers. Scheduled workflows must be enabled on the repository and present on its default branch. Review #20 before a production release and do not rely on these post-merge checks as a pre-merge approval. Existing CI, dependency review, E2E, and Storybook checks continue independently. Do not configure the post-merge-only workflows as mandatory PR status checks.

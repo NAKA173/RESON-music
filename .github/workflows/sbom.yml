@@ -1,11 +1,12 @@
 name: SBOM
 
 on:
-  pull_request:
   push:
     branches:
+      - main
       - claude/new-session-b6um0m
-      - 'security/issue-49-owasp-devsecops'
+  schedule:
+    - cron: '37 18 * * 0' # Monday 03:37 JST
   workflow_dispatch: {}
 
 permissions:
