@@ -2,6 +2,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { isPublicPath } from "@/lib/auth/public-paths";
+import { getSecurityHeaders } from "@/lib/security/headers";
 import { routing } from "@/i18n/routing";
 import {
   getLocalePathname,
@@ -25,13 +26,9 @@ const SERVICE_AUTH_PATHS = new Set([
 ]);
 
 function withSecurityHeaders(response: NextResponse) {
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set(
-    "Permissions-Policy",
-    "camera=(), geolocation=(), microphone=()"
-  );
+  for (const { key, value } of getSecurityHeaders(process.env.NODE_ENV === "production")) {
+    response.headers.set(key, value);
+  }
   return response;
 }
 
