@@ -31,6 +31,9 @@ jobs:
           node-version: 20
           cache: npm
 
+      - name: Test SBOM validator
+        run: node --test tests/security/validate-sbom.test.mjs
+
       - name: Generate SBOM from package-lock.json
         run: npm run sbom
 
