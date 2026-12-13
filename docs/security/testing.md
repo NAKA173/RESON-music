@@ -19,3 +19,21 @@ References: https://owasp.org/www-project-secure-headers/ ; https://owasp.org/ww
 ## CI execution policy
 
 To reduce pull request latency, Security DAST, SBOM and Security governance run on pushes to the current integration/default branch (`claude/new-session-b6um0m`) or a future `main` branch, weekly on the default branch, and on explicit manual dispatch. The weekly schedules (JST) are Monday 03:17 for DAST, 03:37 for SBOM, and 03:47 for governance; actual start times depend on GitHub Actions. They are not pull request triggers. Scheduled workflows must be enabled on the repository and present on its default branch. Review #20 before a production release and do not rely on these post-merge checks as a pre-merge approval. Existing CI, dependency review, E2E, and Storybook checks continue independently. Do not configure the post-merge-only workflows as mandatory PR status checks.
+
+## Official SBOM schema verification
+
+The SBOM workflow first verifies the package identity and root relationships,
+then validates the complete generated JSON documents against the official
+CycloneDX 1.5 and SPDX 2.3 JSON schemas. Schema sources use immutable upstream
+release commits, and their Git blob identities are checked before validation.
+All external schema references must resolve from this pinned local registry.
+Unknown document versions or missing/changed schemas fail validation rather
+than silently falling back. The Python validator is installed in an isolated
+CI environment (direct dependency pinned); it is not an application dependency.
+
+Only after both checks succeed does CI upload the SBOMs together with
+`sbom-validation.json` containing SHA-256 hashes and the source commit.
+This is unsigned validation evidence, not a provenance attestation, dependency
+completeness proof, or vulnerability scan. Review the pinned schemas and
+validator when upgrading the SBOM generator. This workflow still runs only
+on main/default-branch pushes, its weekly schedule, or manual dispatch.
