@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { hasListeningDataOptIn } from '@/lib/privacy/settings'
 
 const MIN_PLAYS = 100
 const MAX_PLAYS = 5000
@@ -37,8 +38,8 @@ export async function GET() {
   let candidates = (tracksData ?? []) as ExploreTrackRow[]
 
   // ログインユーザーの再生履歴からジャンル親和度を算出し、相性の良い順に並べる
-  const { data: { user } } = await supabase.auth.getUser()
-  if (user) {
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (!authError && user && await hasListeningDataOptIn(supabase, user.id)) {
     const { data: historyEvents } = await supabase
       .from('play_events')
       .select('track_id')

@@ -7,7 +7,12 @@ on:
       - claude/new-session-b6um0m
   schedule:
     - cron: '47 18 * * 0' # Monday 03:47 JST
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      release_review:
+        description: 'Also require completed ASVS release assessment (fails while unresolved)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,5 +28,35 @@ jobs:
           persist-credentials: false
       - name: Check ASVS register structure
         run: python3 scripts/security/check-asvs.py
+      - name: Validate security exceptions and expiry
+        run: python3 scripts/security/check-exceptions.py
       - name: Test assessment validation
         run: python3 -m unittest discover -s tests/security -p 'test_*.py'
+      - name: Explicit release assessment
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_review }}
+        run: python3 scripts/security/check-asvs.py --release
+
+  privacy-rls:
+    name: Local Supabase privacy regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Start disposable local Supabase
+        run: supabase start
+      - name: Check privacy permissions with synthetic fixtures
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/tests/sql:/tests:ro" -e PGPASSWORD=postgres \
+            postgres:17-alpine psql -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tests/security-privacy-rls.sql
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

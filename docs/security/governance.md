@@ -8,3 +8,11 @@
 - HTTP headers: baseline protections plus staged report-only CSP and production-mode HSTS; compatibility still requires browser review.
 
 Next acceptance work: confirm all CI and build runs, review ASVS applicability and evidence, validate the threat model in Threat Dragon, add authenticated/role-separated RLS regression coverage, review synthetic payment and AI tests, validate SBOM against complete schemas, pin container digests, and approve release-gate behavior under #20. No production scan or release approval is implied.
+
+## Additional security regression coverage
+
+- Governance validates exception fields, unique IDs, approval dates and expiry; a manual release_review option runs strict ASVS assessment without weakening the normal checks.
+- The local Supabase regression checks owner-only privacy settings and requests, consent defaults and audit records, and restricted client permissions. It uses only disposable CI data and rolls back all fixtures.
+- Jest covers fail-closed administrator authorization and explicit consent before optional Explore personalization.
+- New governance jobs follow the main/default branch, weekly schedule and manual dispatch only. They do not run on pull requests. The lightweight application unit tests stay in the existing normal CI.
+- Do not enable production release approval until the new tests have run successfully and remaining controls have been reviewed. No live payment, AI, or Redis credentials are required by these new checks.
