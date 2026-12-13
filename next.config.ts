@@ -21,6 +21,8 @@ const nextConfig: NextConfig = isStaticPreview
   ? {
       poweredByHeader: false,
       output: "export",
+      // The static preview omits app/api; unit tests are checked by normal CI.
+      typescript: { tsconfigPath: "tsconfig.static-preview.json" },
       basePath: "/RESON-music",
       trailingSlash: true,
       images: { unoptimized: true },
