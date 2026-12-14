@@ -12,9 +12,17 @@ describe("security headers", () => {
     expect(headers["Permissions-Policy"]).toContain("camera=()");
   });
 
-  test("uses a staged report-only CSP", () => {
+  test("enforces only the reviewed baseline directives in production", () => {
     const headers = values(true);
-    expect(headers["Content-Security-Policy"]).toBeUndefined();
+    expect(headers["Content-Security-Policy"]).toBe("object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    expect(values(false)["Content-Security-Policy"]).toBeUndefined();
+  });
+
+  test("keeps resource restrictions in the report-only policy", () => {
+    const headers = values(true);
+    expect(headers["Content-Security-Policy"]).not.toContain("script-src");
+    expect(headers["Content-Security-Policy-Report-Only"]).toContain("script-src");
+    expect(headers["Content-Security-Policy-Report-Only"]).toContain("connect-src");
     expect(headers["Content-Security-Policy-Report-Only"]).toContain("frame-ancestors 'none'");
     expect(headers["Content-Security-Policy-Report-Only"]).toContain("object-src 'none'");
   });

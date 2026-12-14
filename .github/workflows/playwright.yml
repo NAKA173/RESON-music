@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - main
       - claude/new-session-b6um0m
   schedule:
     - cron: '0 3 * * 1'
@@ -81,6 +82,7 @@ jobs:
         working-directory: tests/e2e
         env:
           E2E_CROSS_BROWSER: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+          E2E_SECURITY_COMPATIBILITY: ${{ github.event_name != 'pull_request' && 'true' || 'false' }}
         run: npm test
 
       - name: Upload Playwright diagnostics

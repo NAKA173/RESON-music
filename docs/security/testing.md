@@ -8,7 +8,7 @@ Initial implementation; not ASVS certification or release approval.
 | SBOM | Existing npm run sbom and SBOM workflow; structural validation |
 | Secure Headers | lib/security/headers.ts; unit and HTTP response checks |
 
-CSP is Report-Only without a reporting endpoint. Review inline scripts and external media, Stripe, R2, localization, sign-in and playback in a browser before enforcing. HSTS is production-only, with no includeSubDomains or preload until all subdomains are reviewed. Static GitHub Pages must configure headers independently.
+CSP enforces a narrow production baseline (`object-src 'none'; base-uri 'self'; frame-ancestors 'none'`). Resource and script directives remain Report-Only without a reporting endpoint. Review inline scripts and external media, Stripe, R2, localization, sign-in and playback in a browser before expanding enforcement. HSTS is production-only, with no includeSubDomains or preload until all subdomains are reviewed. Static GitHub Pages must configure headers independently.
 
 The CI DAST environment has no real credentials or production data. No third-party or production diagnosis is permitted. Only aggregate rule counts are published. Warnings require review; scanner infrastructure failures fail CI. Do not infer authenticated API, RLS, payment or AI assurance from anonymous DAST. Existing Jest, SQL and Playwright tests remain authoritative. Expand those tests using isolated synthetic accounts and mocks.
 
@@ -37,3 +37,11 @@ This is unsigned validation evidence, not a provenance attestation, dependency
 completeness proof, or vulnerability scan. Review the pinned schemas and
 validator when upgrading the SBOM generator. This workflow still runs only
 on main/default-branch pushes, its weekly schedule, or manual dispatch.
+
+## CSP rollout and browser compatibility
+
+Stage 1 enforces only object/plugin restrictions, same-origin base URLs and no framing in production. This complements the existing X-Frame-Options header. It is not a complete XSS policy; default-src, script-src, connect-src, media-src, frame-src and other resource restrictions remain report-only. Development retains the previous report-only behavior. No reporting endpoint or user data collection is introduced.
+
+The existing Playwright workflow enables a CSP compatibility project only on main/default branch pushes, its scheduled run or manual dispatch. It reuses the existing build, local Supabase and synthetic artist session. It checks production response headers, anonymous redirects, Japanese/English login, privacy, listener home, pricing and upload screens. Browser event counters record only aggregate enforcement/report-only counts in test annotations; no blocked URLs, samples or source locations are added. Enforced violations observed in these scenarios fail the test. Existing mocked checkout, playback and upload tests remain independent.
+
+For a local production-build check, set E2E_SECURITY_COMPATIBILITY=true and CI=true in the existing isolated E2E environment after building the app; run the security-csp-chromium project. Do not use production credentials. Review report-only findings and real Stripe/R2 compatibility in an authorized test environment before stronger script/resource enforcement. Zero observed events do not prove full compatibility. Production rollout still requires review of the new CI results.
