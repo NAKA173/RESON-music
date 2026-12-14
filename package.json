@@ -2,8 +2,36 @@
   "name": "reson-v5",
   "version": "0.1.0",
   "private": true,
-  "engines": {"node": ">=24"},
-  "scripts": {"dev":"next dev --hostname 127.0.0.1","build":"next build","start":"next start --hostname 127.0.0.1","typecheck":"tsc --noEmit","test":"node --test tests/*.test.mts"},
-  "dependencies": {"next":"15.5.29","react":"19.2.9","react-dom":"19.2.9","lucide-react":"1.91.0"},
-  "devDependencies": {"typescript":"5.9.3","@types/node":"^24.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","@playwright/test":"1.66.0"}
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mts",
+    "db:schema:pull": "drizzle-kit pull --config=drizzle.pull.config.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.91.0",
+    "next": "15.5.29",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "0.31.11",
+    "postgres": "3.4.11",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  }
 }

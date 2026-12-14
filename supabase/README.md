@@ -10,3 +10,9 @@
 本番接続時は公開スキーマを既定のままにし、内部の `reson_private` をData APIの公開対象に追加しないでください。利用者の確認と個別の操作権限の判定は信頼できるサーバーAPIで行い、その処理内でのみサーバー用キーを使用します。対象にはDMの年齢・相互フォロー・初回返信・送信回数、権利申告と未成年同意、署名付き楽曲再生、月次締め、決済Webhook、返金・出金が含まれます。このマイグレーションはそれらの外部サービス接続やジョブを起動しません。
 
 空のローカル環境では `supabase init` の後に `supabase start` と `supabase db reset --local` を実行して適用できます。`db reset` はローカルデータを初期化するため、初期化してよい検証環境に限って実行してください。
+
+## Drizzleで型定義を取得
+
+DBスキーマの正本は `supabase/migrations/` のSQLです。適用済みの検証用PostgreSQLの接続URLを環境変数 `RESON_DRIZZLE_DATABASE_URL` に設定し、リポジトリのルートで `npm run db:schema:pull` を実行します。`public` の定義を読み取り、`schema.ts` などを `.reson/drizzle/` に生成します。生成先はGit管理外です。
+
+このコマンドはDBにマイグレーションを適用しません。DBを変更するときはSupabaseのマイグレーションを更新します。利用者のデータアクセスは、本人のセッションを渡すSupabase SDKとRLSで行う方針です。

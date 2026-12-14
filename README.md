@@ -31,9 +31,39 @@ Cloudflare Quick Tunnelで共有するときは `cloudflared tunnel --url http:/
 
 サンプルのバンド、イベント、写真、音源は体験用です。写真は生成素材、音源はコードで合成したオリジナルです。ポイント原資は仕様書のStandardの試算を使って暫定524 ptに設定しています。1回30秒に満たない再生、本人の楽曲、不正除外の対象は配分外です。円換算や確定済みの送金記録はありません。
 
+## 本番の確定技術仕様
+
+| 項目 | 採用仕様 |
+| --- | --- |
+| ホスティング | Cloudflare Workers |
+| CDN・DNS | Cloudflare |
+| フロントエンド | Next.js |
+| バックエンド | Hono |
+| 開発言語 | TypeScript |
+| データベース | Supabase PostgreSQL |
+| DBアクセス | Supabase SDK |
+| ユーザー認証 | Supabase Auth |
+| アクセス制御 | Supabase RLS |
+| 音源・画像保存 | Cloudflare R2 |
+| 音源変換 | FFmpeg |
+| ソースコード管理 | GitHub |
+| Hyperdrive | 必要になった段階で導入 |
+| Drizzle ORM | 先行導入。検証用DBからの型定義取得を準備 |
+| D1・MySQL | 不採用 |
+
+本番ドメインはWorkersに接続します。READMEのQuick Tunnel手順はローカル体験版の共有用です。
+
+### 初期実装案
+
+- Next.jsの画面とHonoのAPIを同じWorkerに配置し、同じドメインの `/api/*` をHonoに渡します。Workers向けのNext.jsビルド方式は、既存の画面・API・認証が動作するかを検証して選びます。[CloudflareのNext.jsガイド](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)・[HonoのNext.jsガイド](https://hono.dev/docs/getting-started/nextjs)
+- 同梱の[Supabaseスキーマ](supabase/README.md)を起点に、Honoで利用者と操作権限を確認します。利用者の読み取りには、本人のセッションを伴うSupabase SDKを使い、RLSを適用します。サーバー用の特権キーは、権限を確認した内部処理に限って使います。
+- Drizzle Kitは[スキーマの確認と型定義の取得](supabase/README.md#drizzleで型定義を取得)に使います。アプリからDrizzleで直接SQLを発行する段階では、用途とDBロールを決めてから接続します。
+- 音源の原本は非公開のR2に保存します。FFmpegはWebリクエストと分けて非同期で実行し、審査済みの配信用データを再生できるようにします。FFmpegの実行環境は未決定です。Cloudflare内で運用する場合は [Cloudflare Containers](https://developers.cloudflare.com/containers/) が候補です。
+- 検証環境で、ログイン・本人のデータ取得・第三者のアクセス拒否を先に確認します。その後、音源の投稿・変換・審査・再生を通して検証します。
+
 ## 本番βまでに残る作業
 
-- Supabaseのマイグレーションは別途同梱しています。Webアプリのローカル実装にはSQLiteを使用し、本番のSupabase Auth・Postgres、Cloudflare R2、Upstash Redisには未接続です。
+- 現在はSQLiteとローカルファイルを使う体験版です。Workersへの移行、Hono API、Supabase Auth・PostgreSQL、R2、FFmpegの本番連携は未実装です。
 - Stripe Connect／PAY.JP、本人確認、保護者承認メール、実出金、返金、音声フィンガープリントは未接続です。承認が必要な未成年の楽曲公開は保留されます。
 - グループDM、DMの画像添付と既読の表示、バンド共同編集、権利者からの申し立て受付の公開窓口と運用、月次の分配確定処理と収支公開、推薦リレーの段数集計、継続率などの残りのKPIは未実装です。
 - 有料会費を扱うP2以降は段階的に追加します。料金などの暫定事項、v4.2原本で確認が必要な継承仕様、事業・法務上のβ公開条件は仕様書を参照してください。
