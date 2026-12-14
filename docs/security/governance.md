@@ -1,7 +1,7 @@
 # Security governance — Issue #49
 
 - ASVS 5.0.0: 345 requirement IDs/levels recorded, initial assessments unverified. Candidate evidence is tracked separately. Structural validation and tests run in Security governance workflow.
-- Threat Dragon: initial logical STRIDE JSON model, pending import and review.
+- Threat Dragon: logical STRIDE model with explicit trust domains, a pinned official v2 schema check and graph regression tests; GUI import and review remain pending.
 - Exceptions: empty register, review policy documented; no automatic waivers.
 - ZAP: local anonymous passive baseline only; aggregate findings and infrastructure errors have distinct treatment.
 - SBOM: existing CycloneDX/SPDX workflow, structural checks and pinned official JSON Schema verification; CI execution must be confirmed.
@@ -16,3 +16,5 @@ Next acceptance work: confirm all CI and build runs, review ASVS applicability a
 - Jest covers fail-closed administrator authorization and explicit consent before optional Explore personalization.
 - New governance jobs follow the main/default branch, weekly schedule and manual dispatch only. They do not run on pull requests. The lightweight application unit tests stay in the existing normal CI.
 - Do not enable production release approval until the new tests have run successfully and remaining controls have been reviewed. No live payment, AI, or Redis credentials are required by these new checks.
+
+The governance workflow now validates Threat Dragon structure and official schema in addition to ASVS and exceptions. The optional release review also requires a reviewer and resolved High model risks. The model remains a draft and is not evidence of actual control effectiveness.
