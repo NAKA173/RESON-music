@@ -18,3 +18,7 @@ Next acceptance work: confirm all CI and build runs, review ASVS applicability a
 - Do not enable production release approval until the new tests have run successfully and remaining controls have been reviewed. No live payment, AI, or Redis credentials are required by these new checks.
 
 The governance workflow now validates Threat Dragon structure and official schema in addition to ASVS and exceptions. The optional release review also requires a reviewer and resolved High model risks. The model remains a draft and is not evidence of actual control effectiveness.
+
+## Release preflight
+
+The new manually dispatched Security release preflight checks the candidate default-branch SHA against completed required workflows, verifies same-commit SBOM and ZAP evidence, and requires strict ASVS, threat-model and exception checks. See [release-review.md](release-review.md). This is a read-only evidence gate, not an enforced production deployment rule or signed provenance. It remains intentionally blocked while the security assessment is incomplete.
