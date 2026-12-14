@@ -29,9 +29,13 @@ export function isClosedSupportPlusBillingPeriod(yearMonth: string, now = new Da
 }
 
 function asSafePositiveYen(value: number | string): number {
+  // Postgres bigint may be returned as a number or a decimal string.
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[0-9]+$/.test(value))) {
+    throw new Error('Invalid Support+ billing amount')
+  }
   const amount = Number(value)
   if (!Number.isSafeInteger(amount) || amount <= 0) {
-    throw new Error(`Invalid Support+ billing amount: ${String(value)}`)
+    throw new Error('Invalid Support+ billing amount')
   }
   return amount
 }
@@ -80,16 +84,23 @@ export async function prepareSupportPlusBilling(
     ])
   )
 
+  // Validate all batches before beginning any provider operation. The current
+  // adapter charges JPY only; unsupported currency is never silently converted.
+  const preparedBatches = batches.map(batch => {
+    if (batch.currency !== 'JPY') {
+      throw new Error('Unsupported Support+ billing currency')
+    }
+    const customerId = customerByUser.get(batch.user_id)
+    if (!customerId) {
+      throw new Error('Support+ billing batch has no Stripe customer')
+    }
+    return { batch, customerId, amountYen: asSafePositiveYen(batch.gross_tips_yen) }
+  })
+
   let invoiceItemsCreated = 0
   let invoiceItemsRecovered = 0
 
-  for (const batch of batches) {
-    const customerId = customerByUser.get(batch.user_id)
-    if (!customerId) {
-      throw new Error(`Support+ user ${batch.user_id} has no Stripe customer`)
-    }
-
-    const amountYen = asSafePositiveYen(batch.gross_tips_yen)
+  for (const { batch, customerId, amountYen } of preparedBatches) {
     const recovered = await paymentProvider.findInvoiceItem({
       customerId,
       metadataKey: 'support_plus_batch_id',

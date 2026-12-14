@@ -16,7 +16,9 @@
       "scope": "Authorization",
       "evidence": [
         "tests/e2e/specs/authenticated.spec.mjs",
-        "supabase/migrations/"
+        "supabase/migrations/",
+        "tests/unit/security/admin-auth.test.ts",
+        "tests/sql/security-privacy-rls.sql"
       ]
     },
     {
@@ -24,7 +26,8 @@
       "scope": "Business logic and payment",
       "evidence": [
         "tests/unit/payment/support-plus.test.ts",
-        "tests/sql/support-plus-ledger.sql"
+        "tests/sql/support-plus-ledger.sql",
+        "tests/unit/payment/stripe-webhook.test.ts"
       ]
     },
     {
@@ -40,7 +43,9 @@
       "scope": "Data protection",
       "evidence": [
         "docs/eu-readiness.md",
-        "tests/unit/privacy/settings.test.ts"
+        "tests/unit/privacy/settings.test.ts",
+        "tests/unit/security/explore-privacy.test.ts",
+        "tests/unit/security/cache.test.ts"
       ]
     }
   ]

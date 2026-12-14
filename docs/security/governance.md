@@ -22,3 +22,7 @@ The governance workflow now validates Threat Dragon structure and official schem
 ## Release preflight
 
 The new manually dispatched Security release preflight checks the candidate default-branch SHA against completed required workflows, verifies same-commit SBOM and ZAP evidence, and requires strict ASVS, threat-model and exception checks. See [release-review.md](release-review.md). This is a read-only evidence gate, not an enforced production deployment rule or signed provenance. It remains intentionally blocked while the security assessment is incomplete.
+
+## External service regression
+
+Stripe SDK signature fixtures, whole-batch JPY validation and optional Redis deployment/user key isolation have dedicated offline tests. See [external-services.md](external-services.md). A valid `RESON_CACHE_NAMESPACE` is now required to enable Redis caching; old unprefixed keys are no longer read. Live Stripe test-mode, actual AI callers, cache call-site review and a dedicated rate-limiting design remain unverified. No new external network call is introduced by these unit tests.
