@@ -8,7 +8,9 @@
       "evidence": [
         "lib/security/headers.ts",
         "tests/unit/security/headers.test.ts",
-        "security/zap/baseline.yaml"
+        "security/zap/baseline.yaml",
+        "tests/e2e/specs/csp-compatibility.spec.mjs",
+        "docs/security/testing.md"
       ]
     },
     {

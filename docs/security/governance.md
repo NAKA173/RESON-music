@@ -1,11 +1,11 @@
 # Security governance — Issue #49
 
-- ASVS 5.0.0: 345 requirement IDs/levels recorded, initial assessments unverified. Candidate evidence is tracked separately. Structural validation and tests run in Security governance workflow.
+- ASVS 5.0.0: 345 requirement IDs/levels recorded, first scoped assessments record candidate implementation and remaining work; no requirements are verified. Structural validation and tests run in Security governance workflow.
 - Threat Dragon: logical STRIDE model with explicit trust domains, a pinned official v2 schema check and graph regression tests; GUI import and review remain pending.
 - Exceptions: empty register, review policy documented; no automatic waivers.
 - ZAP: local anonymous passive baseline only; aggregate findings and infrastructure errors have distinct treatment.
 - SBOM: existing CycloneDX/SPDX workflow, structural checks and pinned official JSON Schema verification; CI execution must be confirmed.
-- HTTP headers: baseline protections plus staged report-only CSP and production-mode HSTS; compatibility still requires browser review.
+- HTTP headers: baseline protections, narrow production CSP enforcement, report-only resource directives and production-mode HSTS; expanded compatibility and deployment coverage remain unverified.
 
 Next acceptance work: confirm all CI and build runs, review ASVS applicability and evidence, validate the threat model in Threat Dragon, add authenticated/role-separated RLS regression coverage, review synthetic payment and AI tests, verify successful execution of official SBOM schema validation, pin container digests, and approve release-gate behavior under #20. No production scan or release approval is implied.
 
@@ -26,3 +26,7 @@ The new manually dispatched Security release preflight checks the candidate defa
 ## External service regression
 
 Stripe SDK signature fixtures, whole-batch JPY validation and optional Redis deployment/user key isolation have dedicated offline tests. See [external-services.md](external-services.md). A valid `RESON_CACHE_NAMESPACE` is now required to enable Redis caching; old unprefixed keys are no longer read. Live Stripe test-mode, actual AI callers, cache call-site review and a dedicated rate-limiting design remain unverified. No new external network call is introduced by these unit tests.
+
+## Scoped ASVS assessment
+
+The first requirement-level review maps business logic, browser headers, authorization and data protection to candidate repository evidence. Selected financial and privacy Level 3 requirements are prioritized; others still require scope decisions. See [assessment.md](assessment.md). An implemented row is not a verified row. Maintainers must assign owners, review evidence and actual deployment behavior before changing any row to verified.
