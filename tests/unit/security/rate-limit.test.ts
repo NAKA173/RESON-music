@@ -59,7 +59,7 @@ describe('Redis request limits', () => {
     expect(response?.headers.get('Cache-Control')).toBe('no-store')
   })
 
-  it.each([null, [2, 60], [1, 0], [0, 1000], ['1', 60]])('rejects unexpected provider result %j', async value => {
+  it.each([null, [2, 60], [1, 0], [0, 1000], ['1', 60]].map(value => ({ value })))('rejects unexpected provider result $value', async ({ value }) => {
     mockEval.mockResolvedValue(value)
     expect(await checkUserRateLimit('search', 'fixture-user')).toEqual({ kind: 'unavailable' })
   })
