@@ -3,6 +3,7 @@ import { isEdJpEmail, generateVerificationCode, hashVerificationCode, codeExpire
 import { sendEmail } from '@/lib/email'
 import { createServiceClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
+import { rateLimitResponse } from '@/lib/security/rate-limit-response'
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
@@ -11,10 +12,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '認証が必要です' }, { status: 401 })
   }
 
-  const { school_email } = await req.json()
-  if (!school_email || !isEdJpEmail(school_email)) {
+  const body = await req.json().catch(() => null)
+  const school_email = body?.school_email
+  if (typeof school_email !== 'string' || school_email.length > 254 || !isEdJpEmail(school_email)) {
     return NextResponse.json({ error: '学校発行の .ed.jp メールアドレスを入力してください' }, { status: 400 })
   }
+
+  const limited = await rateLimitResponse('studentVerification', user.id)
+  if (limited) return limited
 
   const now = new Date()
   const code = generateVerificationCode()
@@ -28,7 +33,7 @@ export async function POST(req: NextRequest) {
   })
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: '認証コードの発行に失敗しました' }, { status: 500 })
   }
 
   const { sent } = await sendEmail({

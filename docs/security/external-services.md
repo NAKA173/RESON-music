@@ -44,3 +44,28 @@ provider call is introduced by this change.
 These are candidate controls and regression tests, not ASVS compliance or
 an attestation. Keep the current post-merge/weekly/manual security workflow
 policy. Lightweight unit tests use the existing normal CI.
+
+## Staged Redis request limits
+
+This is a separate control from the optional cache. It limits authenticated user
+and artist searches (one shared policy) and student verification mail requests
+using an atomic expiring Redis counter. Keys are deployment- and policy-scoped
+and hash the server-authenticated user ID. They are pseudonymous, not anonymous.
+The initial limits are implementation defaults subject to operational review.
+
+To activate in an authorized test deployment, set `RESON_RATE_LIMIT_MODE=enforce`,
+a unique `RESON_RATE_LIMIT_NAMESPACE`, and existing server-only
+`UPSTASH_REDIS_URL` / `UPSTASH_REDIS_TOKEN` for the correct isolated Redis database.
+An unset or explicitly disabled mode leaves the existing flow unchanged; it
+does not provide abuse prevention. Once enabled, a missing configuration,
+invalid provider result or timeout returns 503 rather than silently permitting
+the operation. Exhausted quotas return 429 with Retry-After. Do not configure
+an automatic bypass on outage. Review availability and recovery procedures
+before production enablement.
+
+Unit tests mock the REST client; the post-merge governance workflow also
+runs the actual counter script against a disposable network-isolated Redis
+container. Neither is proof of live Upstash availability or end-to-end rate
+limiting. Verify limits and failure behavior in the authorized staging
+deployment. Global and distributed-account abuse prevention, recipient-level
+mail controls, and other high-cost endpoints require separate review.

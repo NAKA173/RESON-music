@@ -30,3 +30,12 @@ Stripe SDK signature fixtures, whole-batch JPY validation and optional Redis dep
 ## Scoped ASVS assessment
 
 The first requirement-level review maps business logic, browser headers, authorization and data protection to candidate repository evidence. Selected financial and privacy Level 3 requirements are prioritized; others still require scope decisions. See [assessment.md](assessment.md). An implemented row is not a verified row. Maintainers must assign owners, review evidence and actual deployment behavior before changing any row to verified.
+
+## Staged request quotas
+
+Authenticated search and student verification mail endpoints use an opt-in
+Redis quota control with explicit failure handling. The governance workflow
+tests atomic counter behavior using disposable Redis; lightweight route and
+adapter tests use the existing Jest CI. No additional PR workflow or live
+credentials are required. Enable and verify the mode in staging before relying
+on it in production; see [external-services.md](external-services.md).
