@@ -124,9 +124,14 @@ export class StripeAdapter implements PaymentProvider {
       throw new WebhookVerificationError('No signature')
     }
 
+    const secret = process.env.STRIPE_WEBHOOK_SECRET
+    if (!secret || !secret.trim()) {
+      throw new WebhookVerificationError('Webhook verification is not configured')
+    }
+
     let event: Stripe.Event
     try {
-      event = stripe.webhooks.constructEvent(rawBody, signature, process.env.STRIPE_WEBHOOK_SECRET!)
+      event = stripe.webhooks.constructEvent(rawBody, signature, secret)
     } catch {
       throw new WebhookVerificationError('Webhook signature verification failed')
     }

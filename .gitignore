@@ -43,3 +43,6 @@ next-env.d.ts
 # generated SBOM artifacts
 /sbom.cdx.json
 /sbom.spdx.json
+
+# Generated SBOM schema validation evidence
+/sbom-validation.json

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 const desktopChrome = { ...devices['Desktop Chrome'] }
 const crossBrowser = process.env.E2E_CROSS_BROWSER === 'true'
+const securityCompatibility = process.env.E2E_SECURITY_COMPATIBILITY === 'true'
 const webServerCommand = process.env.CI
   ? 'npm run start -- --hostname localhost'
   : 'npm run dev -- --hostname localhost'
@@ -96,6 +97,15 @@ export default defineConfig({
         storageState: './.auth/artist.json',
       },
     },
+    // Reuse the existing local build and synthetic account. No extra PR project.
+    ...(securityCompatibility ? [
+      {
+        name: 'security-csp-chromium',
+        testMatch: /csp-compatibility\.spec\.mjs/,
+        dependencies: ['setup'],
+        use: { ...desktopChrome, storageState: './.auth/artist.json' },
+      },
+    ] : []),
     ...crossBrowserProjects,
   ],
   webServer: {

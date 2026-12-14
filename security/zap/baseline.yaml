@@ -1,0 +1,56 @@
+# Local, baseline-equivalent passive scan; no active scanner jobs.
+env:
+  contexts:
+    - name: reson-local
+      urls:
+        - http://reson-dast-app:3000
+      includePaths:
+        - '^http://reson-dast-app:3000/(?:en/?)?(?:login|register|reset-password|privacy)?/?(?:\?.*)?$'
+      excludePaths:
+        - '^http://reson-dast-app:3000/(?:en/)?(?:api|dev-login)(?:/|\?|$).*'
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    continueOnFailure: false
+    progressToStdout: false
+    maxDuration: 360
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+  - type: requestor
+    requests:
+      - url: http://reson-dast-app:3000/login
+        method: GET
+        responseCode: 200
+      - url: http://reson-dast-app:3000/en/login
+        method: GET
+        responseCode: 200
+      - url: http://reson-dast-app:3000/privacy
+        method: GET
+        responseCode: 200
+  - type: spider
+    parameters:
+      context: reson-local
+      url: http://reson-dast-app:3000/
+      maxDuration: 1
+      processForm: false
+      postForm: false
+      parseRobotsTxt: false
+      parseSitemapXml: false
+      parseGit: false
+      parseDsStore: false
+      parseSVNEntries: false
+      threadCount: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-report.json
+      reportTitle: RESON local passive review
+      displayReport: false
+    sites:
+      - http://reson-dast-app:3000

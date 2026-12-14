@@ -1,0 +1,852 @@
+{
+  "version": "2.0",
+  "summary": {
+    "title": "RESON Music — logical STRIDE model",
+    "owner": "RESON maintainers",
+    "description": "Draft logical data-flow and trust-domain review. Confirm actual deployment, transport, data classification and authorization before sign-off.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "reviewer": "",
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "Application and service boundaries",
+        "diagramType": "STRIDE",
+        "version": "2.0",
+        "description": "Proposed logical flows; not a verified security assessment.",
+        "thumbnail": "",
+        "cells": [
+          {
+            "id": "49a00000-0000-4000-8000-000000000060",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 19,
+              "y": 301
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "Client trust domain"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Client trust domain",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000061",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 279,
+              "y": 301
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "RESON application"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "RESON application",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000062",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 594,
+              "y": 36
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "Identity and data provider"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Identity and data provider",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000063",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 594,
+              "y": 178
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "Payment provider"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Payment provider",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000064",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 594,
+              "y": 320
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "Media storage provider"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Media storage provider",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000065",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 594,
+              "y": 462
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "Cache provider"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Cache provider",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000066",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 594,
+              "y": 604
+            },
+            "size": {
+              "width": 207,
+              "height": 125
+            },
+            "zIndex": -50,
+            "attrs": {
+              "body": {
+                "stroke": "#64748b",
+                "strokeWidth": 2,
+                "strokeDasharray": "10 5",
+                "fill": "transparent",
+                "fillOpacity": 0
+              },
+              "label": {
+                "text": "AI provider"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "AI provider",
+              "description": "Proposed logical trust domain; deployment-specific boundaries require review.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000001",
+            "shape": "actor",
+            "position": {
+              "x": 35,
+              "y": 330
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Listener / artist"
+              },
+              "body": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Listener / artist",
+              "description": "Untrusted client in separate browser trust domain.",
+              "type": "tm.Actor",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000002",
+            "shape": "process",
+            "position": {
+              "x": 295,
+              "y": 330
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Next.js / API"
+              },
+              "body": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Next.js / API",
+              "description": "RESON application and session boundary.",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000120",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "Authorization review",
+                  "type": "Elevation of privilege",
+                  "severity": "High",
+                  "description": "Review role and ownership checks.",
+                  "mitigation": "Verify server and database authorization with synthetic role-separated tests.",
+                  "number": 1,
+                  "threatId": "49a00000-0000-4000-8000-000000000120"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000003",
+            "shape": "store",
+            "position": {
+              "x": 610,
+              "y": 65
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Supabase Auth / DB"
+              },
+              "topLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              },
+              "bottomLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Supabase Auth / DB",
+              "description": "External identity and data trust domain.",
+              "type": "tm.Store",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000130",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "Data separation review",
+                  "type": "Information disclosure",
+                  "severity": "High",
+                  "description": "Sensitive records require separation.",
+                  "mitigation": "Review RLS, service-role permissions and controlled regression tests.",
+                  "number": 2,
+                  "threatId": "49a00000-0000-4000-8000-000000000130"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000004",
+            "shape": "process",
+            "position": {
+              "x": 610,
+              "y": 207
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Stripe"
+              },
+              "body": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Stripe",
+              "description": "External payment trust domain.",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000140",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "Payment integrity review",
+                  "type": "Tampering",
+                  "severity": "High",
+                  "description": "Payment and ledger state must remain consistent.",
+                  "mitigation": "Review payment verification, idempotency and accounting regression tests.",
+                  "number": 3,
+                  "threatId": "49a00000-0000-4000-8000-000000000140"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000005",
+            "shape": "store",
+            "position": {
+              "x": 610,
+              "y": 349
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Cloudflare R2"
+              },
+              "topLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              },
+              "bottomLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Cloudflare R2",
+              "description": "External media storage trust domain.",
+              "type": "tm.Store",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000150",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "Media authorization review",
+                  "type": "Information disclosure",
+                  "severity": "Medium",
+                  "description": "Media access needs appropriate scope.",
+                  "mitigation": "Review access and retention policies.",
+                  "number": 4,
+                  "threatId": "49a00000-0000-4000-8000-000000000150"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000006",
+            "shape": "store",
+            "position": {
+              "x": 610,
+              "y": 491
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Upstash Redis"
+              },
+              "topLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              },
+              "bottomLine": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Upstash Redis",
+              "description": "External cache and operational limits trust domain.",
+              "type": "tm.Store",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000160",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "Cache scope and resource review",
+                  "type": "Information disclosure",
+                  "severity": "Medium",
+                  "description": "Cache scope and data retention require review.",
+                  "mitigation": "Confirm actual callers, permitted data, namespace isolation and usage limits with synthetic regression tests.",
+                  "number": 5,
+                  "threatId": "49a00000-0000-4000-8000-000000000160"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000007",
+            "shape": "process",
+            "position": {
+              "x": 610,
+              "y": 633
+            },
+            "size": {
+              "width": 175,
+              "height": 80
+            },
+            "zIndex": 2,
+            "attrs": {
+              "text": {
+                "text": "Claude API"
+              },
+              "body": {
+                "stroke": "#c0392b",
+                "strokeWidth": 2,
+                "strokeDasharray": ""
+              }
+            },
+            "data": {
+              "name": "Claude API",
+              "description": "External AI processing trust domain.",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "49a00000-0000-4000-8000-000000000170",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "title": "AI data handling review",
+                  "type": "Information disclosure",
+                  "severity": "Medium",
+                  "description": "Minimize and control data sent to provider.",
+                  "mitigation": "Review input/output handling and usage limits using mocks.",
+                  "number": 6,
+                  "threatId": "49a00000-0000-4000-8000-000000000170"
+                }
+              ]
+            }
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000020",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000001"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Application requests"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "Application requests",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000021",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000003"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Auth / scoped data"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "Auth / scoped data",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000022",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000004"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Payment state"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "Payment state",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000023",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000005"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Media access"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "Media access",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000024",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000006"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Cache"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "Cache",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          },
+          {
+            "id": "49a00000-0000-4000-8000-000000000025",
+            "shape": "flow",
+            "source": {
+              "cell": "49a00000-0000-4000-8000-000000000002"
+            },
+            "target": {
+              "cell": "49a00000-0000-4000-8000-000000000007"
+            },
+            "zIndex": 3,
+            "attrs": {
+              "line": {
+                "stroke": "#555555",
+                "strokeWidth": 2,
+                "strokeDasharray": "",
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "AI requests"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "data": {
+              "name": "AI requests",
+              "description": "Logical flow. Direction, TLS and fields require review; flags are not verification evidence.",
+              "type": "tm.Flow",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isBidirectional": true,
+              "isEncrypted": false,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "threats": []
+            },
+            "connector": "smooth"
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "threatTop": 6
+  }
+}

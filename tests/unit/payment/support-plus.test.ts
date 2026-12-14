@@ -192,4 +192,43 @@ describe('Support+ 月次請求', () => {
     expect(findInvoiceItem).not.toHaveBeenCalled()
     expect(createPendingInvoiceItem).not.toHaveBeenCalled()
   })
+
+  test.each([
+    { amount: 0, currency: 'JPY' },
+    { amount: -1, currency: 'JPY' },
+    { amount: 1.5, currency: 'JPY' },
+    { amount: Number.MAX_SAFE_INTEGER + 1, currency: 'JPY' },
+    { amount: '1e3', currency: 'JPY' },
+    { amount: ' 100 ', currency: 'JPY' },
+    { amount: '500', currency: 'USD' },
+  ])('validates every batch before calling the payment provider: $amount / $currency', async ({ amount, currency }) => {
+    const userId = '22222222-2222-2222-2222-222222222222'
+    const first = { batch_id: 'fixture-valid', user_id: userId, gross_tips_yen: 100, currency: 'JPY' }
+    const second = { batch_id: 'fixture-invalid', user_id: userId, gross_tips_yen: amount, currency }
+    const rpc = jest.fn().mockResolvedValue({ data: [first, second], error: null })
+    const from = jest.fn().mockReturnValue({ select: jest.fn().mockReturnValue({
+      in: jest.fn().mockResolvedValue({ data: [{ id: userId, stripe_customer_id: 'cus_fixture' }], error: null }),
+    }) })
+
+    await expect(prepareSupportPlusBilling({ rpc, from } as unknown as SupabaseClient, '2020-01'))
+      .rejects.toThrow(/Invalid Support\+ billing amount|Unsupported Support\+ billing currency/)
+    expect(findInvoiceItem).not.toHaveBeenCalled()
+    expect(createPendingInvoiceItem).not.toHaveBeenCalled()
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+
+  test('accepts a positive decimal bigint string as JPY', async () => {
+    const userId = '22222222-2222-2222-2222-222222222222'
+    const rpc = jest.fn()
+      .mockResolvedValueOnce({ data: [{ batch_id: 'fixture-valid', user_id: userId, gross_tips_yen: '1500', currency: 'JPY' }], error: null })
+      .mockResolvedValueOnce({ data: null, error: null })
+    const from = jest.fn().mockReturnValue({ select: jest.fn().mockReturnValue({
+      in: jest.fn().mockResolvedValue({ data: [{ id: userId, stripe_customer_id: 'cus_fixture' }], error: null }),
+    }) })
+    createPendingInvoiceItem.mockResolvedValue({ invoiceItemId: 'ii_fixture' })
+
+    await expect(prepareSupportPlusBilling({ rpc, from } as unknown as SupabaseClient, '2020-01'))
+      .resolves.toEqual({ prepared: 1, invoiceItemsCreated: 1, invoiceItemsRecovered: 0 })
+    expect(createPendingInvoiceItem).toHaveBeenCalledWith(expect.objectContaining({ amountYen: 1500 }))
+  })
 })

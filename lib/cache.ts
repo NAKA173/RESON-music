@@ -1,50 +1,86 @@
 import { Redis } from '@upstash/redis'
+import { createHash } from 'node:crypto'
 
-// Upstash Redisのキャッシュラッパー。UPSTASH_REDIS_URL / UPSTASH_REDIS_TOKEN が
-// 未設定の環境（ローカル/テスト）ではキャッシュをスキップし、常にmiss（呼び出し元は
-// 都度計算する）として振る舞う（決済系のPaymentProviderと同じ「未設定時はno-op」パターン）。
-// 想定用途：文脈検索（Claude Haiku）のクエリ結果キャッシュなど、LLM呼び出しコストが
-// 大きい処理の結果を一定時間再利用するため。
-
+// Optional server-side result cache, not authorization or a rate limiter.
+// Use only approved non-sensitive results. Unavailable configuration means miss.
 let redis: Redis | null = null
+const MAX_TTL_SECONDS = 24 * 60 * 60
+
 function getRedis(): Redis | null {
-  if (redis) return redis
   const url = process.env.UPSTASH_REDIS_URL
   const token = process.env.UPSTASH_REDIS_TOKEN
   if (!url || !token) return null
-  redis = new Redis({ url, token })
+  if (!redis) redis = new Redis({ url, token })
   return redis
 }
 
-export async function cacheGet<T>(key: string): Promise<T | null> {
-  const client = getRedis()
-  if (!client) return null
+function validTtl(ttlSec: number): boolean {
+  return Number.isSafeInteger(ttlSec) && ttlSec > 0 && ttlSec <= MAX_TTL_SECONDS
+}
+
+// Explicit namespace prevents accidentally sharing a Redis cache across
+// deployments. Keys hash a structured tuple rather than raw user identifiers.
+function keyFor(scope: readonly string[]): string | null {
+  const namespace = process.env.RESON_CACHE_NAMESPACE
+  if (!namespace || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(namespace)) return null
+  if (scope.some(part => typeof part !== 'string' || !part.trim() || part.length > 4096)) return null
+  const digest = createHash('sha256').update(JSON.stringify(scope)).digest('hex')
+  return 'reson:v1:' + namespace + ':' + digest
+}
+
+async function read<T>(key: string | null): Promise<T | null> {
+  if (!key) return null
   try {
-    return await client.get<T>(key)
+    const client = getRedis()
+    return client ? await client.get<T>(key) : null
   } catch {
     return null
   }
 }
 
-/** ttlSec: 秒単位のキャッシュ有効期限 */
-export async function cacheSet<T>(key: string, value: T, ttlSec: number): Promise<void> {
-  const client = getRedis()
-  if (!client) return
+async function write<T>(key: string | null, value: T, ttlSec: number): Promise<void> {
+  if (!key || !validTtl(ttlSec)) return
   try {
-    await client.set(key, value, { ex: ttlSec })
+    const client = getRedis()
+    if (client) await client.set(key, value, { ex: ttlSec })
   } catch {
-    // キャッシュ書き込み失敗は無視する（キャッシュはあくまで最適化であり必須ではない）
+    // A cache failure must not prevent the underlying calculation.
   }
 }
 
-/**
- * 計算結果をキャッシュ経由で取得する。キャッシュがなければ compute() を実行し、
- * 結果を ttlSec 秒キャッシュしてから返す（Redis未設定時は毎回computeを実行する）。
- */
-export async function withCache<T>(key: string, ttlSec: number, compute: () => Promise<T>): Promise<T> {
-  const cached = await cacheGet<T>(key)
+async function computeWithCache<T>(key: string | null, ttlSec: number, compute: () => Promise<T>): Promise<T> {
+  if (!key || !validTtl(ttlSec)) return compute()
+  const cached = await read<T>(key)
   if (cached !== null) return cached
   const value = await compute()
-  await cacheSet(key, value, ttlSec)
+  await write(key, value, ttlSec)
   return value
+}
+
+/** Shared, non-personal results only. Never store authorization decisions or secrets. */
+export async function cacheGet<T>(key: string): Promise<T | null> {
+  return read<T>(keyFor(['shared', key]))
+}
+
+/** Shared, non-personal results only. ttlSec is bounded to 1..86400 seconds. */
+export async function cacheSet<T>(key: string, value: T, ttlSec: number): Promise<void> {
+  await write(keyFor(['shared', key]), value, ttlSec)
+}
+
+/** Shared, non-personal calculations only. */
+export async function withCache<T>(key: string, ttlSec: number, compute: () => Promise<T>): Promise<T> {
+  return computeWithCache(keyFor(['shared', key]), ttlSec, compute)
+}
+
+/**
+ * Opt-in cache for approved user-scoped results. userId must come from an
+ * authenticated, authorized server context, never directly from client input.
+ * Cache separation is not a substitute for access checks or consent handling.
+ */
+export async function withUserCache<T>(
+  feature: string, userId: string, key: string, ttlSec: number, compute: () => Promise<T>,
+): Promise<T> {
+  if (typeof feature !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(feature)
+      || typeof userId !== 'string' || userId.length > 256) return compute()
+  return computeWithCache(keyFor(['user', feature, userId, key]), ttlSec, compute)
 }

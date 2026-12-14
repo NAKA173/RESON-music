@@ -1,0 +1,99 @@
+name: Security governance
+
+on:
+  push:
+    branches:
+      - main
+      - claude/new-session-b6um0m
+  schedule:
+    - cron: '47 18 * * 0' # Monday 03:47 JST
+  workflow_dispatch:
+    inputs:
+      release_review:
+        description: 'Also require completed ASVS release assessment (fails while unresolved)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check ASVS register structure
+        run: python3 scripts/security/check-asvs.py
+      - name: Validate security exceptions and expiry
+        run: python3 scripts/security/check-exceptions.py
+      - name: Check threat model graph
+        run: python3 scripts/security/check-threat-model.py
+      - name: Validate official Threat Dragon schema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/threat-model-venv"
+          "$RUNNER_TEMP/threat-model-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: 'jsonschema==4.25.1'
+          "$RUNNER_TEMP/threat-model-venv/bin/python" scripts/security/check-threat-model.py --official-schema
+
+      - name: Test assessment validation
+        run: python3 -m unittest discover -s tests/security -p 'test_*.py'
+      - name: Explicit release assessment
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_review }}
+        run: |
+          python3 scripts/security/check-asvs.py --release
+          python3 scripts/security/check-threat-model.py --release
+
+  privacy-rls:
+    name: Local Supabase privacy regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Start disposable local Supabase
+        run: supabase start
+      - name: Check privacy permissions with synthetic fixtures
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/tests/sql:/tests:ro" -e PGPASSWORD=postgres \
+            postgres:17-alpine psql -h 127.0.0.1 -p 54322 -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 -f /tests/security-privacy-rls.sql
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  rate-limit-redis:
+    name: Disposable Redis quota regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Run quota tests without a network or published port
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RESON_REDIS_TEST_CONTAINER="reson-rate-limit-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker rm -f "$RESON_REDIS_TEST_CONTAINER" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$RESON_REDIS_TEST_CONTAINER" --network none redis:7.4-alpine
+          for _ in $(seq 1 30); do
+            if docker exec "$RESON_REDIS_TEST_CONTAINER" redis-cli ping | grep -qx PONG; then break; fi
+            sleep 1
+          done
+          docker exec "$RESON_REDIS_TEST_CONTAINER" redis-cli ping | grep -qx PONG
+          node --experimental-strip-types --test tests/security/rate-limit-redis.test.mjs
